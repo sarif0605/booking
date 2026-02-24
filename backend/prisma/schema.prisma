@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  phone     String?  // Added for WhatsApp
+  role      Role     @default(CUSTOMER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  bookings  Booking[]
+  transactions Transaction[]
+}
+
+model Service {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  price       Float
+  durationMin Int      // in minutes
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  bookings    Booking[]
+}
+
+model Employee {
+  id           String   @id @default(uuid())
+  name         String
+  specialization String?
+  workingHours WorkingHour[]
+  bookings     Booking[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model WorkingHour {
+  id         String   @id @default(uuid())
+  dayOfWeek  Int      // 0-6 (Sunday-Saturday)
+  startTime  String   // e.g., "09:00"
+  endTime    String   // e.g., "17:00"
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  employeeId String
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model Booking {
+  id          String   @id @default(uuid())
+  startTime   DateTime
+  endTime     DateTime
+  status      BookingStatus @default(PENDING)
+  customer    User     @relation(fields: [customerId], references: [id])
+  customerId  String
+  employee    Employee @relation(fields: [employeeId], references: [id])
+  employeeId  String
+  service     Service  @relation(fields: [serviceId], references: [id])
+  serviceId   String
+  transaction Transaction?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Transaction {
+  id        String   @id @default(uuid())
+  amount    Float
+  method    String   // e.g., "CASH", "TRANSFER", "SIMULATED"
+  status    String   @default("SUCCESS")
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  bookingId String   @unique
+  customer  User     @relation(fields: [customerId], references: [id])
+  customerId String
+  createdAt DateTime @default(now())
+}
